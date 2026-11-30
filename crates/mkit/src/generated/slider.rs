@@ -2,9 +2,9 @@
 extern crate gpui_pre as gpui;
 
 use gpui_pre::{
-    Bounds, Context, DispatchPhase, EventEmitter, FocusHandle, Focusable, IntoElement, KeyBinding,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render, Rgba, Subscription,
-    Window, actions, canvas, div, point, prelude::*, px, relative,
+    Bounds, Context, DispatchPhase, EventEmitter, FocusHandle, Focusable, HitboxBehavior,
+    IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    Render, Rgba, Subscription, Window, actions, canvas, div, point, prelude::*, px, relative,
 };
 use mkit_core::{
     contrast::{composite, relative_luminance},
@@ -486,13 +486,15 @@ impl Render for Slider {
         let entity = entity.clone();
         track.child(
             canvas(
-                |_, _, _| (),
-                move |bounds, (), window, cx| {
+                |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+                move |bounds, hitbox, window, cx| {
                     let down_target = entity.clone();
                     window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                        // A hit test, not the bounds: a popover or open list lying over the
+                        // track (a Select's options, say) takes the click instead.
                         if phase == DispatchPhase::Capture
                             && event.button == MouseButton::Left
-                            && bounds.contains(&event.position)
+                            && hitbox.is_hovered_at(event.position, window)
                         {
                             down_target.update(cx, |slider, cx| {
                                 slider.last_bounds = Some(bounds);
@@ -607,7 +609,7 @@ mod tests {
     };
     use gpui_pre::{
         AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, KeyBinding,
-        MouseButton, ParentElement, Render, TestAppContext, Window, div, point, px,
+        MouseButton, ParentElement, Render, Styled, TestAppContext, Window, div, point, px,
     };
     use std::{cell::RefCell, rc::Rc};
 
@@ -748,6 +750,43 @@ mod tests {
         visual.simulate_keystrokes("escape");
         assert_eq!(*events.borrow(), ["start", "change", "change", "cancel"]);
         assert_eq!(*cancelled_values.borrow(), [5.0]);
+        assert_eq!(slider.read_with(visual, |slider, _| slider.values().to_vec()), [5.0]);
+    }
+
+    struct CoveredHost {
+        slider: Entity<Slider>,
+    }
+
+    impl Render for CoveredHost {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().relative().w(px(320.)).child(self.slider.clone()).child(
+                div()
+                    .id("cover")
+                    .debug_selector(|| "cover".into())
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w(px(320.))
+                    .h(px(48.))
+                    .occlude(),
+            )
+        }
+    }
+
+    #[gpui_pre::test]
+    fn a_click_on_something_covering_the_track_does_not_move_the_slider(cx: &mut TestAppContext) {
+        cx.update(|app| mkit_core::theme::set_theme(app, mkit_core::theme::SHADCN_LIGHT));
+        let (host, visual) = cx.add_window_view(|_, cx| CoveredHost {
+            slider: cx.new(|_| Slider::new("Exposure", 5.0, 0.0, 10.0, 1.0)),
+        });
+        visual.update(|window, app| window.draw(app).clear(app));
+        let track = visual.debug_bounds("mkit-slider-track").expect("slider track rendered");
+        let cover = visual.debug_bounds("cover").expect("cover rendered");
+        let at = point(track.left() + px(40.), track.center().y);
+        assert!(cover.contains(&at), "the cover lies over the track");
+        visual.simulate_mouse_down(at, MouseButton::Left, Default::default());
+        visual.simulate_mouse_up(at, MouseButton::Left, Default::default());
+        let slider = host.read_with(visual, |host, _| host.slider.clone());
         assert_eq!(slider.read_with(visual, |slider, _| slider.values().to_vec()), [5.0]);
     }
 
