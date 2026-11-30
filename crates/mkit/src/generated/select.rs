@@ -293,6 +293,11 @@ impl Select {
         }
     }
     fn close(&mut self, _: &Close, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.open {
+            // Nothing to close: let Escape reach the dialog or popover around the select.
+            cx.propagate();
+            return;
+        }
         self.visibility(false, cx)
     }
     fn traverse(&mut self, _: &Traverse, window: &mut Window, cx: &mut Context<Self>) {
@@ -554,7 +559,10 @@ impl Render for Select {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_pre::{AppContext, Entity, MouseButton, ParentElement, TestAppContext, div};
+    use gpui_pre::{
+        AppContext, Entity, InteractiveElement, KeyBinding, MouseButton, ParentElement,
+        TestAppContext, div,
+    };
     actions!(select_test, [FocusNext]);
 
     #[test]
@@ -629,6 +637,48 @@ mod tests {
             }
             div().pt(px(900.)).child(self.select.as_ref().unwrap().clone())
         }
+    }
+
+    gpui_pre::actions!(select_test, [CloseHost]);
+
+    struct EscapeHost {
+        select: Option<Entity<Select>>,
+        closed: bool,
+    }
+
+    impl Render for EscapeHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            if self.select.is_none() {
+                let options = vec![OptionItem::new("a", "A")];
+                self.select = Some(cx.new(move |_| Select::new("Options", options, None)));
+            }
+            div()
+                .key_context("EscapeHost")
+                .on_action(cx.listener(|host, _: &CloseHost, _, _| host.closed = true))
+                .child(self.select.as_ref().unwrap().clone())
+        }
+    }
+
+    #[gpui_pre::test]
+    fn escape_closes_the_list_first_then_reaches_the_surrounding_dialog(cx: &mut TestAppContext) {
+        cx.update(mkit_core::theme::set_light_theme);
+        cx.update(|app| {
+            app.bind_keys(default_key_bindings());
+            app.bind_keys([KeyBinding::new("escape", CloseHost, Some("EscapeHost"))]);
+        });
+        let (host, visual) = cx.add_window_view(|_, _| EscapeHost { select: None, closed: false });
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        let select = host.read_with(visual, |host, _| host.select.as_ref().unwrap().clone());
+        visual.update(|window, cx| {
+            let focus = select.read(cx).focus_handle(cx);
+            window.focus(&focus, cx);
+        });
+        select.update(visual, |select, cx| select.visibility(true, cx));
+        visual.simulate_keystrokes("escape");
+        assert!(!select.read_with(visual, |select, _| select.is_open()));
+        assert!(!host.read_with(visual, |host, _| host.closed), "the first Escape closes the list");
+        visual.simulate_keystrokes("escape");
+        assert!(host.read_with(visual, |host, _| host.closed), "the next one reaches the dialog");
     }
 
     struct OverlapHost {
