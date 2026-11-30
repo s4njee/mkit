@@ -311,6 +311,8 @@ impl Slider {
 
     fn cancel_gesture(&mut self, _: &CancelGesture, _: &mut Window, cx: &mut Context<Self>) {
         if !self.dragging {
+            // Nothing to cancel: let Escape reach the dialog or popover around the slider.
+            cx.propagate();
             return;
         }
         self.dragging = false;
@@ -603,7 +605,10 @@ mod tests {
         ChangeRequested, InteractionCancelled, InteractionEnded, InteractionStarted, Slider,
         nearest_thumb, pointer_value, quantize, requested_values,
     };
-    use gpui_pre::{Focusable, MouseButton, TestAppContext, point, px};
+    use gpui_pre::{
+        AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, KeyBinding,
+        MouseButton, ParentElement, Render, TestAppContext, Window, div, point, px,
+    };
     use std::{cell::RefCell, rc::Rc};
 
     #[test]
@@ -744,6 +749,42 @@ mod tests {
         assert_eq!(*events.borrow(), ["start", "change", "change", "cancel"]);
         assert_eq!(*cancelled_values.borrow(), [5.0]);
         assert_eq!(slider.read_with(visual, |slider, _| slider.values().to_vec()), [5.0]);
+    }
+
+    gpui_pre::actions!(slider_test, [CloseHost]);
+
+    struct EscapeHost {
+        slider: Entity<Slider>,
+        closed: bool,
+    }
+
+    impl Render for EscapeHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .key_context("EscapeHost")
+                .on_action(cx.listener(|host, _: &CloseHost, _, _| host.closed = true))
+                .child(self.slider.clone())
+        }
+    }
+
+    #[gpui_pre::test]
+    fn escape_without_a_gesture_reaches_the_surrounding_dialog(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            mkit_core::theme::set_theme(app, mkit_core::theme::SHADCN_LIGHT);
+            app.bind_keys(super::default_key_bindings());
+            app.bind_keys([KeyBinding::new("escape", CloseHost, Some("EscapeHost"))]);
+        });
+        let (host, visual) = cx.add_window_view(|_, cx| EscapeHost {
+            slider: cx.new(|_| Slider::new("Exposure", 5.0, 0.0, 10.0, 1.0)),
+            closed: false,
+        });
+        visual.update(|window, app| {
+            window.draw(app).clear(app);
+            let slider = host.read(app).slider.clone();
+            slider.focus_handle(app).focus(window, app);
+        });
+        visual.simulate_keystrokes("escape");
+        assert!(host.read_with(visual, |host, _| host.closed));
     }
 
     #[gpui_pre::test]

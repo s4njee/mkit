@@ -103,7 +103,7 @@ The screenshot fixtures use a 0–100 range with a step of 1: minimum is 0, midd
 
 ## Keyboard map
 
-Each enabled thumb is a tab stop and has the `Slider` key context. Disabled thumbs are omitted from tab order. Focus selects the corresponding endpoint for named `Increase`, `Decrease`, `PageIncrease`, `PageDecrease`, `Minimum`, `Maximum`, `FineIncrease`, `FineDecrease`, `MicroIncrease`, and `MicroDecrease` actions. Escape is bound to `CancelGesture` and cancels an active pointer gesture. Default bindings are replaceable by applications. The lower thumb is limited to min and the upper thumb value; the upper thumb is limited to the lower thumb value and max.
+Each enabled thumb is a tab stop and has the `Slider` key context. Disabled thumbs are omitted from tab order. Focus selects the corresponding endpoint for named `Increase`, `Decrease`, `PageIncrease`, `PageDecrease`, `Minimum`, `Maximum`, `FineIncrease`, `FineDecrease`, `MicroIncrease`, and `MicroDecrease` actions. Escape is bound to `CancelGesture` and cancels an active pointer gesture; with no gesture active it propagates, so Escape still closes a surrounding dialog or popover. Default bindings are replaceable by applications. The lower thumb is limited to min and the upper thumb value; the upper thumb is limited to the lower thumb value and max.
 
 ## Pointer behaviour
 
