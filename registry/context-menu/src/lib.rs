@@ -477,14 +477,22 @@ impl ContextMenu {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.pane(depth).get(index).is_some_and(|item| item.disabled) {
-            self.set_active(depth, index);
-            if self.pane(depth).get(index).is_some_and(|item| item.children.is_empty()) {
-                self.path.truncate(depth);
-                self.active.truncate(depth + 1);
-            }
+        if self.hover(depth, index) {
             cx.notify();
         }
+    }
+    /// Pointer over row `index` of pane `depth`; returns whether anything changed.
+    fn hover(&mut self, depth: usize, index: usize) -> bool {
+        if self.pane(depth).get(index).is_none_or(|item| item.disabled) {
+            return false;
+        }
+        // Still on the row whose child pane is open (the row just clicked, on the way into the
+        // child pane): keep it open. `set_active` would truncate the path and close it.
+        if self.path.get(depth) == Some(&index) {
+            return false;
+        }
+        self.set_active(depth, index);
+        true
     }
 }
 impl Focusable for ContextMenu {
@@ -534,10 +542,7 @@ impl Render for ContextMenu {
                     .role(gpui_pre::accesskit::Role::Menu)
                     .flex()
                     .flex_col()
-                    .min_w(px(self
-                        .min_width
-                        .unwrap_or(0.0)
-                        .max(t.spacing.xxlarge * 4.0)))
+                    .min_w(px(self.min_width.unwrap_or(0.0).max(t.spacing.xxlarge * 4.0)))
                     .p(px(t.spacing.xsmall))
                     .rounded(px(t.radii.medium))
                     .border(px(t.borders.regular))
@@ -568,14 +573,12 @@ impl Render for ContextMenu {
                     };
                     // High contrast keeps `accent_text` on the active row for legibility.
                     let high_contrast_active = active && t.name == "high-contrast";
-                    let (fg, icon_color) = if item.destructive
-                        && !item.disabled
-                        && !high_contrast_active
-                    {
-                        (look.danger, look.danger)
-                    } else {
-                        (fg, muted)
-                    };
+                    let (fg, icon_color) =
+                        if item.destructive && !item.disabled && !high_contrast_active {
+                            (look.danger, look.danger)
+                        } else {
+                            (fg, muted)
+                        };
                     let mut row = div()
                         .id(format!("menu-item-{depth}-{index}"))
                         .debug_selector(|| format!("menu-item-{depth}-{index}"))
@@ -747,6 +750,29 @@ mod tests {
         menu.path.pop();
         menu.active.pop();
         assert_eq!(menu.path.len(), 1);
+    }
+    #[test]
+    fn hovering_the_open_submenu_row_keeps_its_pane_open() {
+        let items = vec![
+            MenuItem::new("open", "Open"),
+            MenuItem::new("with", "Open with")
+                .submenu(vec![MenuItem::new("kate", "Kate"), MenuItem::new("vim", "Vim")]),
+            MenuItem::new("copy", "Copy"),
+        ];
+        let mut menu = ContextMenu::new(items);
+        // Click "Open with": the pointer is already on that row.
+        menu.hover(0, 1);
+        menu.path.push(1);
+        menu.active.push(0);
+        // Moving along the clicked row toward the child pane keeps it open.
+        assert!(!menu.hover(0, 1));
+        assert_eq!(menu.path, vec![1]);
+        // Rows in the child pane activate without closing it.
+        assert!(menu.hover(1, 1));
+        assert_eq!((menu.path.clone(), menu.active_index(1)), (vec![1], 1));
+        // Another row of the parent pane closes it.
+        assert!(menu.hover(0, 2));
+        assert!(menu.path.is_empty());
     }
     #[test]
     fn separators_are_skipped_and_new_builders_set_fields() {

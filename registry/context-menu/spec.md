@@ -117,7 +117,9 @@ The implementation depends on `mkit-registry-key-hint` for this shared formattin
 ## Pointer behaviour
 
 Pointer movement activates enabled rows. Clicking a submenu row opens its child pane; clicking a
-leaf activates it. Checkable items toggle and keep the menu open. The host owns the opening gesture and supplies the point through `anchor_at` or `set_anchor`. The
+leaf activates it. Moving within the row whose child pane is open keeps that pane open, so the
+pointer can travel from the clicked row into the child pane; moving onto any other row of the
+same pane closes it. Checkable items toggle and keep the menu open. The host owns the opening gesture and supplies the point through `anchor_at` or `set_anchor`. The
 menu routes outside pointer-down dismissal itself. `return_focus_to` supplies the invoking element;
 without one, the menu captures the previously focused handle when it opens. Escape and outside
 dismissal emit `OpenChanged(false)` and reset the active path. In controlled mode, close and focus
