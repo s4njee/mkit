@@ -45,6 +45,12 @@ The tooltip is hidden until pointer hover/long press, appears after 500 ms, and 
 
 `Tooltip::new(label, child)` is a stateless `RenderOnce` builder; `disabled` controls tooltip behavior. It emits no events.
 
+The wrapper's element id must be the same on every render: GPUI keeps the pending-show timer and
+the visible popup in that element's state, so a new id per render (any hover restyle, any
+notify) drops the tooltip before its delay ends. The default id is derived from the label, which is
+stable and distinct among siblings in practice. `id(impl Into<ElementId>)` sets it explicitly for
+siblings that share a label.
+
 ## Keyboard map
 
 No key context or action is registered. The child retains its keyboard behavior. The visual tooltip is not triggered by keyboard focus.
