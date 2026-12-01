@@ -6,8 +6,9 @@ use crate::key_hint::shortcut_label;
 use crate::key_hint::{KeyChord, KeyHint};
 use gpui_pre::{
     Anchor, AnchoredPositionMode, Context, EventEmitter, FocusHandle, Focusable, IntoElement,
-    KeyBinding, MouseDownEvent, PathBuilder, Render, Rgba, SharedString, WeakFocusHandle, Window,
-    actions, anchored, canvas, deferred, div, point, prelude::*, px, svg,
+    KeyBinding, MouseDownEvent, ObjectFit, PathBuilder, Render, Rgba, SharedString,
+    WeakFocusHandle, Window, actions, anchored, canvas, deferred, div, img, point, prelude::*, px,
+    svg,
 };
 use mkit_core::{
     contrast::{composite, relative_luminance},
@@ -17,6 +18,7 @@ use mkit_core::{
 use mkit_registry_key_hint::shortcut_label;
 #[cfg(not(feature = "mkit-mirror"))]
 use mkit_registry_key_hint::{KeyChord, KeyHint};
+use std::path::PathBuf;
 /// Resolved menu colours; see the spec's "Theme tokens used" table.
 #[derive(Clone, Copy)]
 struct Look {
@@ -158,6 +160,9 @@ pub struct MenuItem {
     pub children: Vec<MenuItem>,
     /// Leading icon: an SVG asset path served by the host's `AssetSource`.
     pub icon: Option<SharedString>,
+    /// Leading full-colour image from a file (PNG or SVG), drawn untinted, such as an
+    /// application's icon. Takes the place of `icon` when both are set.
+    pub image: Option<PathBuf>,
     /// Draw the label and icon in the theme's `danger` colour (e.g. "Move to trash").
     pub destructive: bool,
     /// A rule between groups; never active, activatable or announced as a menu item.
@@ -173,6 +178,7 @@ impl MenuItem {
             checked: None,
             children: vec![],
             icon: None,
+            image: None,
             destructive: false,
             separator: false,
         }
@@ -183,6 +189,11 @@ impl MenuItem {
     }
     pub fn icon(mut self, path: impl Into<SharedString>) -> Self {
         self.icon = Some(path.into());
+        self
+    }
+    /// A full-colour leading image read from `path`; see [`MenuItem::image`].
+    pub fn image(mut self, path: impl Into<PathBuf>) -> Self {
+        self.image = Some(path.into());
         self
     }
     pub fn destructive(mut self, v: bool) -> Self {
@@ -617,7 +628,14 @@ impl Render for ContextMenu {
                             },
                         ));
                     }
-                    if let Some(path) = &item.icon {
+                    if let Some(path) = &item.image {
+                        row = row.child(
+                            img(path.clone())
+                                .size(px(icon_size))
+                                .flex_none()
+                                .object_fit(ObjectFit::Contain),
+                        );
+                    } else if let Some(path) = &item.icon {
                         row = row.child(
                             svg()
                                 .path(path.clone())
@@ -756,6 +774,9 @@ mod tests {
             MenuItem::new("trash", "Move to trash").destructive(true),
         ];
         assert_eq!(items[0].icon.as_deref(), Some("icons/file.svg"));
+        let app = MenuItem::new("with:viewer", "Viewer").image("/usr/share/icons/viewer.png");
+        assert_eq!(app.image.as_deref(), Some(std::path::Path::new("/usr/share/icons/viewer.png")));
+        assert_eq!(app.icon, None);
         assert!(items[1].separator && !items[0].separator);
         assert!(items[2].destructive);
         assert_eq!(ContextMenu::enabled_index(&items, 1, true), Some(2));

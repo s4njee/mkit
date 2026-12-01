@@ -97,7 +97,7 @@ The menu overlay is intentionally kept well inside the window in the `open` and 
 
 ## Props and events
 
-Entity<ContextMenu>; uncontrolled `new(items)` and controlled `controlled(items, open)` both expose `set_open`. `OpenChanged(bool)` requests open state changes; in controlled mode the owner must call `set_open` to apply them. `ItemSelected(id)` is emitted for enabled command items, and dismisses the menu. `CheckedChanged(id, checked)` is emitted for enabled checkable items; toggling a checkable item keeps the menu open. Items support shortcuts, disabled, checked, children, a leading icon (`MenuItem::icon`, an SVG asset path the host's `AssetSource` serves), and a destructive style (`MenuItem::destructive`). `MenuItem::separator()` creates a separator entry: it is never active, focusable or activatable, keyboard and pointer navigation skip it, and it emits no events. `ContextMenu::min_width(px)` raises the pane's minimum width for hosts whose design fixes it (the default stays 4 × `spacing.xxlarge`).
+Entity<ContextMenu>; uncontrolled `new(items)` and controlled `controlled(items, open)` both expose `set_open`. `OpenChanged(bool)` requests open state changes; in controlled mode the owner must call `set_open` to apply them. `ItemSelected(id)` is emitted for enabled command items, and dismisses the menu. `CheckedChanged(id, checked)` is emitted for enabled checkable items; toggling a checkable item keeps the menu open. Items support shortcuts, disabled, checked, children, a leading icon (`MenuItem::icon`, an SVG asset path the host's `AssetSource` serves), a full-colour leading image (`MenuItem::image`, a PNG or SVG file path, for application icons), and a destructive style (`MenuItem::destructive`). `MenuItem::separator()` creates a separator entry: it is never active, focusable or activatable, keyboard and pointer navigation skip it, and it emits no events. `ContextMenu::min_width(px)` raises the pane's minimum width for hosts whose design fixes it (the default stays 4 × `spacing.xxlarge`).
 
 Shortcut labels are display-only strings (`MenuItem::shortcut` keeps its `String` API). The menu passes each label to KeyHint's shared `KeyChord::parse` and renders a parsed chord with `KeyHint::inline()`, so platform modifier names and order match CommandPalette and ShortcutEditor: GPUI keystroke text such as `cmd-shift-s` and glyph text such as `⌘⇧S` both display as `⇧⌘S` on macOS and `Shift+Super+S` elsewhere (`secondary-s` displays as `⌘S` on macOS and `Ctrl+S` elsewhere). Labels that KeyHint cannot parse, such as spaced or multi-keystroke text, are shown verbatim. The inline presentation keeps the existing muted-text shortcut column; keycap boxes were not adopted because they would enlarge fixed-height menu rows and change the established menu look. Menu item accessible names remain the item label only.
 
@@ -203,6 +203,10 @@ Sidebar use.
 - **Leading icon.** A `spacing.large` (16px) square before the label, drawn with GPUI `svg()` from
   the host's assets and tinted like the web's `.ui-menu__item svg` (`text_muted`; destructive rows
   use the row's colour). Icons are decorative and add no accessibility node.
+- **Leading image.** `MenuItem::image(path)` draws a file (PNG or SVG) untinted with GPUI `img()`
+  in the same `spacing.large` square, scaled to fit; it takes the place of `icon`. It is for content
+  the host doesn't own, such as an application's icon in an "Open with" submenu, which has its own
+  colours. A file that fails to load leaves the square empty. Decorative; no accessibility node.
 - **Destructive row.** Label and icon use `danger` (the web's `.ui-menu__item--destructive`); the
   shortcut stays `text_muted`. Disabled destructive rows use the disabled colours.
 - **Separator.** A `borders.regular` rule in `border`, with `spacing.xsmall` above and below and
@@ -220,4 +224,4 @@ should dismiss only the topmost menu remain unverified.
 
 The `mkit-registry-key-hint` dependency, the `⌘⇧S` to `⇧⌘S` modifier reordering, and whether menu items should expose the chord through `aria_keyshortcuts` need maintainer review.
 
-Separators, leading icons, destructive rows and `min_width` are new public API (requested by xxplorer's item menu, `design/ContextMenu.dc.html` there) and need maintainer review of names and shape: `MenuItem` grows public `icon`, `destructive` and `separator` fields, which breaks callers that build it with a struct literal instead of the builder. A group label (`.ui-menu__label`) is still not rendered.
+Separators, leading icons, destructive rows and `min_width` are new public API (requested by xxplorer's item menu, `design/ContextMenu.dc.html` there) and need maintainer review of names and shape: `MenuItem` grows public `icon`, `destructive` and `separator` fields, which breaks callers that build it with a struct literal instead of the builder. `MenuItem::image` (requested by xxplorer's "Open with" submenu) adds another public field and needs the same review. A group label (`.ui-menu__label`) is still not rendered.
