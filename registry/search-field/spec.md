@@ -148,6 +148,11 @@ mkit-core API or tokens are added. "Muted" below is shadcn's `accent`: `text` mi
   opacity. High contrast keeps the solid `disabled` colour. The clear button is omitted while
   disabled.
 - **Result count** uses `typography.caption` (12px).
+- **Width.** The field takes the width its parent gives it. The input's flex slot has a zero
+  minimum width, so a long placeholder or query never widens the field over neighbouring
+  controls. The text field clips it, and a placeholder ends in an ellipsis. The draft
+  `trailing_inset(f32)` builder (pending maintainer API approval) keeps that text clear of
+  something the app draws over the field's end, such as a key hint.
 
 ## WAI-ARIA pattern reference
 

@@ -145,6 +145,7 @@ impl EventEmitter<SearchChanged> for SearchField {}
 pub struct SearchField {
     label: String,
     placeholder: String,
+    trailing_inset: f32,
     query: String,
     draft: String,
     controlled: bool,
@@ -165,6 +166,7 @@ impl SearchField {
         Self {
             label: label.into(),
             placeholder: "Search".into(),
+            trailing_inset: 0.,
             query: String::new(),
             draft: String::new(),
             controlled: false,
@@ -192,6 +194,13 @@ impl SearchField {
         let query = query.into();
         self.query = query.clone();
         self.draft = query;
+        self
+    }
+
+    /// Room after the text for something the app draws over the field's end (a key hint).
+    /// Forwarded to the text field's `with_trailing_inset`.
+    pub fn trailing_inset(mut self, inset: f32) -> Self {
+        self.trailing_inset = inset;
         self
     }
 
@@ -338,6 +347,7 @@ impl Render for SearchField {
         if self.input.is_none() {
             let label = self.label.clone();
             let placeholder = self.placeholder.clone();
+            let trailing_inset = self.trailing_inset;
             let draft = self.draft.clone();
             let disabled = self.disabled;
             // Room for the 16px icon plus an 8px gap; see the spec's geometry notes.
@@ -347,6 +357,7 @@ impl Render for SearchField {
                     .with_label(label)
                     .with_placeholder(placeholder)
                     .with_leading_inset(leading_inset)
+                    .with_trailing_inset(trailing_inset)
                     .controlled(draft);
                 field.set_disabled(disabled);
                 field
@@ -384,7 +395,9 @@ impl Render for SearchField {
             dim(look.icon, theme.colors.background)
         };
         root = root.child(
-            div().relative().flex_1().child(input).child(
+            // min_w_0: the field takes the width it's given; a long placeholder ends in an
+            // ellipsis inside it instead of widening the field.
+            div().relative().flex_1().min_w_0().child(input).child(
                 div()
                     .id("search-field-icon")
                     .debug_selector(|| "search-field-icon".into())

@@ -179,6 +179,9 @@ dark themes, as in the site token mapping.
   text for pointer hit testing and IME candidate bounds, so geometry does not depend on the
   inherited text style where a platform callback runs. Line height is GPUI's default relative line
   height at that size.
+- **Overflow.** The input row clips its content at the border, so neither a long value nor a long
+  placeholder paints over neighbouring controls. A placeholder that doesn't fit ends in an
+  ellipsis. (A long value is clipped, not scrolled: keeping the caret in view is an open question.)
 - **Caret.** A `borders.hairline` wide bar (1px like a browser caret; 2px in high contrast) that is
   `typography.heading` (20px) tall, the web preview's 14px × 1.43 line box. The IME composition
   underline is `borders.strong` thick. The 3px focus ring is the shadcn/ui ring width, a fixed
@@ -191,4 +194,4 @@ Text field follows the textbox role guidance and native single-line text input c
 UTF-16 selection ranges are converted at the GPUI handler boundary. Marked text has a stored range; candidate bounds use a shaped single line and the same theme-derived total text inset as pointer hit testing. Modifier spelling differs by platform. Active-platform accessibility and screenshot checks, native IME interaction, cross-platform pointer selection and keyboard behavior remain pending. Clipboard calls use GPUI’s synchronous system clipboard API.
 
 ## Open questions
-The draft `with_leading_inset(f32)` builder accepts an additive logical-pixel inset; callers should pass a theme token (for example `Theme.spacing.medium`) rather than a fixed dimension. Negative and non-finite inputs normalize to zero. This narrow API addition is pending maintainer API approval. Maintainer review is also required for the other public builder/event names, secure-mode clipboard and accessibility contract, controlled-mode buffer contract, and accessibility bridge behavior. Confirm candidate bounds against actual layout and drag selection on a live platform.
+The draft `with_trailing_inset(f32)` builder does the same after the text, for a trailing adornment such as a key hint; it is pending the same approval. The draft `with_leading_inset(f32)` builder accepts an additive logical-pixel inset; callers should pass a theme token (for example `Theme.spacing.medium`) rather than a fixed dimension. Negative and non-finite inputs normalize to zero. This narrow API addition is pending maintainer API approval. Maintainer review is also required for the other public builder/event names, secure-mode clipboard and accessibility contract, controlled-mode buffer contract, and accessibility bridge behavior. Confirm candidate bounds against actual layout and drag selection on a live platform.
