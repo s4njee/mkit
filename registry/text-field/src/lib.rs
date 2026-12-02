@@ -158,6 +158,7 @@ pub struct TextField {
     /// Font size set from `typography.body` during render and reused by the input handler.
     text_size: Option<Pixels>,
     leading_inset: f32,
+    trailing_inset: f32,
     drag_anchor: Option<usize>,
 }
 
@@ -182,6 +183,7 @@ impl TextField {
             text_inset: px(0.),
             text_size: None,
             leading_inset: 0.,
+            trailing_inset: 0.,
             drag_anchor: None,
         }
     }
@@ -207,6 +209,7 @@ impl TextField {
             text_inset: px(0.),
             text_size: None,
             leading_inset: 0.,
+            trailing_inset: 0.,
             drag_anchor: None,
         }
     }
@@ -228,6 +231,13 @@ impl TextField {
     /// Pass a theme spacing token so the adornment and editor remain aligned across themes.
     pub fn with_leading_inset(mut self, inset: f32) -> Self {
         self.leading_inset = if inset.is_finite() { inset.max(0.) } else { 0. };
+        self
+    }
+
+    /// Reserve additional logical pixels after the text for a trailing adornment (a key hint,
+    /// say), so a long value or placeholder stops before it. Same rules as the leading inset.
+    pub fn with_trailing_inset(mut self, inset: f32) -> Self {
+        self.trailing_inset = if inset.is_finite() { inset.max(0.) } else { 0. };
         self
     }
 
@@ -569,7 +579,13 @@ impl Render for TextField {
                 )
                 .child(self.display_text(&self.text[marked.end..]))
         } else if self.text.is_empty() {
+            // A placeholder longer than the field ends in an ellipsis inside it.
             div()
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
                 .text_color(if is_placeholder { look.placeholder } else { look.text })
                 .child(text.to_owned())
         } else {
@@ -620,9 +636,11 @@ impl Render for TextField {
                     .w_full()
                     .h(px(theme.controls.medium))
                     .pl(self.text_inset)
-                    .pr(px(theme.spacing.medium))
+                    .pr(px(theme.spacing.medium + self.trailing_inset))
                     .flex()
                     .items_center()
+                    // Nothing paints past the border: long values are clipped at the field.
+                    .overflow_hidden()
                     .border(px(theme.borders.regular))
                     .border_color(if invalid {
                         look.invalid_border
