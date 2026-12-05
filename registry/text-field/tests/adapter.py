@@ -15,9 +15,9 @@ if case.get("kind") != "keyboard_cases":
     }))
     raise SystemExit(0)
 
-if case.get("id") not in {
-    "keyboard-01", "keyboard-02", "keyboard-03",
-    "keyboard-04", "keyboard-05", "keyboard-06",
+if case.get("dispatch", {}).get("key") not in {
+    "Ctrl+A", "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Z", "Ctrl+Shift+Z",
+    "Backspace", "Delete", "Home", "End", "Shift+Home", "Shift+End",
 }:
     print(json.dumps({"status": "unsupported", "reason": "unmapped keyboard case"}))
     raise SystemExit(0)

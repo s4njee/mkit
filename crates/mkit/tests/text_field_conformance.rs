@@ -46,7 +46,8 @@ impl Render for Host {
 
 fn keyboard_case(case: &Value) -> Value {
     assert_eq!(case.get("kind"), Some(&Value::String("keyboard_cases".into())));
-    assert_eq!(case["load_fixture"], "filled_fixture");
+    let fixture = case["load_fixture"].as_str().expect("load fixture");
+    assert!(matches!(fixture, "filled_fixture" | "focused_fixture"));
     let key = case["dispatch"]["key"].as_str().expect("dispatch key");
     let keystroke = match key {
         "Ctrl+A" => "ctrl-a",
@@ -55,6 +56,12 @@ fn keyboard_case(case: &Value) -> Value {
         "Ctrl+V" => "ctrl-v",
         "Ctrl+Z" => "ctrl-z",
         "Ctrl+Shift+Z" => "ctrl-shift-z",
+        "Backspace" => "backspace",
+        "Delete" => "delete",
+        "Home" => "home",
+        "End" => "end",
+        "Shift+Home" => "shift-home",
+        "Shift+End" => "shift-end",
         _ => panic!("unsupported generated key {key}"),
     };
 
@@ -71,7 +78,11 @@ fn keyboard_case(case: &Value) -> Value {
     });
     assert!(window.update(|_, window, cx| field.focus_handle(cx).is_focused(window)));
 
-    if matches!(key, "Ctrl+C" | "Ctrl+X") {
+    if fixture == "focused_fixture" {
+        window.update(|_, _, cx| {
+            field.update(cx, |field, _| field.set_fixture_state("A😀B", 3..3, None));
+        });
+    } else if matches!(key, "Ctrl+C" | "Ctrl+X") {
         window.update(|_, _, cx| {
             field.update(cx, |field, _| field.set_fixture_state("A😀B", 1..3, None));
         });
@@ -145,6 +156,27 @@ fn keyboard_case(case: &Value) -> Value {
         "Ctrl+V" => {
             assert_eq!(text, "A😀BP Q", "paste replaces the caret with normalized plain text");
             assert_eq!(changes, vec!["A😀BP Q".to_owned()], "paste emits one input event");
+        }
+        "Backspace" => {
+            assert_eq!(text, "AB", "Backspace removes the previous character");
+            assert_eq!(selection, 1..1);
+            assert_eq!(changes, ["AB"]);
+        }
+        "Delete" => {
+            assert_eq!(text, "A😀", "Delete removes the next character");
+            assert_eq!(selection, 3..3);
+            assert_eq!(changes, ["A😀"]);
+        }
+        "Home" | "End" | "Shift+Home" | "Shift+End" => {
+            let expected_selection = match key {
+                "Home" => 0..0,
+                "End" => 4..4,
+                "Shift+Home" => 0..3,
+                "Shift+End" => 3..4,
+                _ => unreachable!(),
+            };
+            assert_eq!(selection, expected_selection, "{key} moves to the correct UTF-16 offset");
+            assert_eq!(text, "A😀B", "{key} leaves the value unchanged");
         }
         _ => unreachable!(),
     }
