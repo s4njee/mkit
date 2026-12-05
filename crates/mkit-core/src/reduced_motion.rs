@@ -117,11 +117,11 @@ mod windows {
                 UISettings,
                 UISettingsAnimationsEnabledChangedEventArgs,
             >::new(move |settings, _| {
-                if let Ok(settings) = settings.ok() {
-                    if let Ok(animations_enabled) = settings.AnimationsEnabled() {
-                        let _ = callback_sender
-                            .unbounded_send(super::MonitorMessage::Preference(!animations_enabled));
-                    }
+                if let Ok(settings) = settings.ok()
+                    && let Ok(animations_enabled) = settings.AnimationsEnabled()
+                {
+                    let _ = callback_sender
+                        .unbounded_send(super::MonitorMessage::Preference(!animations_enabled));
                 }
                 Ok(())
             });

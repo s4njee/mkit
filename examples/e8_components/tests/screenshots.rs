@@ -1,8 +1,11 @@
+#[cfg(target_os = "macos")]
 use gpui_pre::{
     App, Focusable, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     PlatformInput, Render, point, px, size,
 };
+#[cfg(target_os = "macos")]
 use mkit::core::theme::{self, HIGH_CONTRAST, LIGHT, SHADCN_DARK, SHADCN_LIGHT};
+#[cfg(target_os = "macos")]
 use mkit_example_e8_components::{
     ColourToolsPreview, CommandPalettePreview, CurveEditorPreview, E8Preview,
     GradientEditorPreview, LayerPanelMatrixPreview, LayerPanelVisualState, NodeEditorMatrixPreview,
@@ -10,7 +13,9 @@ use mkit_example_e8_components::{
     PropertyInspectorMatrixPreview, ShortcutEditorPreview, TimelineT1Preview, TimelineT2Preview,
     TimelineT3T4Preview,
 };
+#[cfg(target_os = "macos")]
 use mkit_harness::{HeadlessSession, PixelTolerance, screenshot};
+#[cfg(target_os = "macos")]
 use std::path::PathBuf;
 
 fn main() {

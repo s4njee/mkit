@@ -1,7 +1,9 @@
-use gpui_pre::{InputEvent, ScrollDelta, ScrollWheelEvent, point, px, size};
 #[cfg(target_os = "macos")]
-use mkit_example_custom_rendering::SurfaceDemo;
-use mkit_example_custom_rendering::{AnimationDemo, OverlayDemo, PanZoomView, VirtualizedLists};
+use gpui_pre::{InputEvent, ScrollDelta, ScrollWheelEvent, point};
+use gpui_pre::{px, size};
+use mkit_example_custom_rendering::PanZoomView;
+#[cfg(target_os = "macos")]
+use mkit_example_custom_rendering::{AnimationDemo, OverlayDemo, SurfaceDemo, VirtualizedLists};
 #[cfg(target_os = "macos")]
 use mkit_harness::PixelTolerance;
 #[cfg(not(target_os = "macos"))]
