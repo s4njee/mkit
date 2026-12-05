@@ -758,8 +758,8 @@ impl Render for DatePicker {
         let mut fields =
             div().flex().items_start().gap(px(theme.spacing.small)).min_w(px(min_width));
         let mut wraps = Vec::with_capacity(count);
-        for index in 0..count {
-            let field = self.fields[index].as_ref().unwrap().clone();
+        for (index, field) in self.fields.iter().take(count).enumerate() {
+            let field = field.as_ref().unwrap().clone();
             let end = index == 1;
             wraps.push(
                 div()
