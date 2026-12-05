@@ -582,8 +582,10 @@ mod tests {
         assert!(
             trace.len() >= 3
                 && trace
-                    .chunks_exact(3)
-                    .all(|frame| frame == ["request_layout", "prepaint", "paint"])
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .all(|frame| *frame == ["request_layout", "prepaint", "paint"])
         );
         let bounds = bounds.borrow().expect("prepaint receives element bounds");
         assert!(bounds.size.width > px(0.) && bounds.size.height > px(0.));

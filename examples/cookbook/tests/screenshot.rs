@@ -1,7 +1,7 @@
 use gpui_pre::{px, size};
-use mkit_example_cookbook::{
-    Cookbook, CounterDemo, ModalFocusTrap, ReorderRecipeView, ScrollRecipeView,
-};
+use mkit_example_cookbook::Cookbook;
+#[cfg(target_os = "macos")]
+use mkit_example_cookbook::{CounterDemo, ModalFocusTrap, ReorderRecipeView, ScrollRecipeView};
 #[cfg(target_os = "macos")]
 use mkit_harness::{HeadlessSession, PixelTolerance};
 #[cfg(not(target_os = "macos"))]

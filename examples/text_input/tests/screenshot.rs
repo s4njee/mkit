@@ -1,4 +1,6 @@
-use gpui_pre::{Bounds, EntityInputHandler, Pixels, Window, point, px, size};
+#[cfg(target_os = "macos")]
+use gpui_pre::{Bounds, EntityInputHandler, Pixels, Window, point};
+use gpui_pre::{px, size};
 use mkit_example_text_input::TextField;
 #[cfg(target_os = "macos")]
 use mkit_harness::{HeadlessSession, PixelTolerance};

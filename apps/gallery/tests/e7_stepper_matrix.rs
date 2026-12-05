@@ -133,5 +133,11 @@ fn run() -> Result<(), ScreenshotError> {
     Ok(())
 }
 fn main() {
-    run().expect("Stepper screenshot matrix");
+    match run() {
+        Ok(()) => {}
+        Err(ScreenshotError::UnsupportedPlatform) => {
+            println!("Skipping Stepper screenshot matrix: macOS Metal is required.");
+        }
+        Err(error) => panic!("Stepper screenshot matrix failed: {error}"),
+    }
 }

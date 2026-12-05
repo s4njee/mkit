@@ -1,31 +1,39 @@
 //! Stateless tooltip wrapper using GPUI's delayed hover tooltip support.
 extern crate gpui_pre as gpui;
 
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use gpui_pre::{AnyElement, IntoElement, Render, RenderOnce, Window, div, prelude::*, px};
+use gpui_pre::{
+    AnyElement, ElementId, IntoElement, Render, RenderOnce, Window, div, prelude::*, px,
+};
 use mkit_core::theme::Theme;
 
 const SHOW_DELAY: Duration = Duration::from_millis(500);
-static NEXT_TOOLTIP_ID: AtomicUsize = AtomicUsize::new(1);
 
 #[derive(IntoElement)]
 pub struct Tooltip {
     label: String,
     child: AnyElement,
     disabled: bool,
-    id: usize,
+    id: ElementId,
 }
 
 impl Tooltip {
     pub fn new(label: impl Into<String>, child: impl IntoElement) -> Self {
+        let label = label.into();
         Self {
-            label: label.into(),
+            // Stable across renders: GPUI keeps the show timer in this element's state.
+            id: ElementId::Name(format!("mkit-tooltip-trigger:{label}").into()),
+            label,
             child: child.into_any_element(),
             disabled: false,
-            id: NEXT_TOOLTIP_ID.fetch_add(1, Ordering::Relaxed),
         }
+    }
+
+    /// Sets the wrapper's element id, for siblings whose tooltips share a label.
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
     }
 
     pub fn disabled(mut self, v: bool) -> Self {
@@ -63,7 +71,7 @@ impl Render for TooltipLabel {
 
 impl RenderOnce for Tooltip {
     fn render(self, _: &mut Window, _: &mut gpui_pre::App) -> impl IntoElement {
-        let mut root = div().id(("mkit-tooltip-trigger", self.id)).relative().child(self.child);
+        let mut root = div().id(self.id).relative().child(self.child);
         if !self.disabled {
             let label = self.label;
             root = root
@@ -127,6 +135,15 @@ mod tests {
     fn disabled_is_stored() {
         let x = Tooltip::new("Help", div()).disabled(true);
         assert!(x.disabled);
+    }
+
+    #[test]
+    fn id_is_stable_across_renders_and_overridable() {
+        // A new id per construction dropped the pending tooltip on every re-render.
+        assert_eq!(Tooltip::new("Back", div()).id, Tooltip::new("Back", div()).id);
+        assert_ne!(Tooltip::new("Back", div()).id, Tooltip::new("Forward", div()).id);
+        let explicit = Tooltip::new("Back", div()).id(("row", 3usize));
+        assert_eq!(explicit.id, ElementId::from(("row", 3usize)));
     }
 
     #[test]

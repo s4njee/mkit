@@ -573,12 +573,10 @@ impl Render for ColourTools {
         let lch = self.colour.to_oklch();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         let mut numeric_focus = Vec::with_capacity(9);
-        for index in 0..9 {
-            if self.numeric_focus[index].is_none() {
-                let handle = cx.focus_handle().tab_index(index as isize).tab_stop(true);
-                self.numeric_focus[index] = Some(handle);
-            }
-            numeric_focus.push(self.numeric_focus[index].as_ref().unwrap().clone());
+        for (index, focus) in self.numeric_focus.iter_mut().enumerate() {
+            let handle = focus
+                .get_or_insert_with(|| cx.focus_handle().tab_index(index as isize).tab_stop(true));
+            numeric_focus.push(handle.clone());
         }
         let wheel_entity = cx.entity();
         let root = div().id("mkit-colour-tools").key_context(KEY_CONTEXT)

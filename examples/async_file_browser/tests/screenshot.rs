@@ -1,7 +1,9 @@
 use gpui_pre::{px, size};
+use mkit_example_async_file_browser::FileBrowser;
+#[cfg(target_os = "macos")]
+use mkit_example_async_file_browser::read_directory;
 #[cfg(not(target_os = "macos"))]
 use mkit_example_async_file_browser::{BrowserEntry, EntryKind, sample_directory};
-use mkit_example_async_file_browser::{FileBrowser, read_directory};
 #[cfg(not(target_os = "macos"))]
 use mkit_harness::ScreenshotError;
 #[cfg(not(target_os = "macos"))]

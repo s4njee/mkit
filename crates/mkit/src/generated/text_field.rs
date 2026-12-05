@@ -816,6 +816,57 @@ impl TextField {
         self.reversed = false;
     }
 
+    /// Select a UTF-16 range, clamped to the text and to character boundaries. Emits nothing.
+    pub fn select_utf16(&mut self, range: Range<usize>) {
+        let len = self.text.encode_utf16().count();
+        let start = self.utf16_to_byte(range.start.min(len));
+        let end = self.utf16_to_byte(range.end.min(len));
+        self.selection = start.min(end)..start.max(end);
+        self.reversed = false;
+    }
+
+    /// Apply an editing key the platform input handler doesn't deliver as text. Returns
+    /// `None` when the key isn't handled, else whether the text changed.
+    fn edit_key(&mut self, key: &str, shift: bool) -> Option<bool> {
+        let cursor = if self.reversed { self.selection.start } else { self.selection.end };
+        let anchor = if self.reversed { self.selection.end } else { self.selection.start };
+        match key {
+            "home" | "end" => {
+                let to = if key == "home" { 0 } else { self.text.len() };
+                if shift {
+                    self.selection = anchor.min(to)..anchor.max(to);
+                    self.reversed = to < anchor;
+                } else {
+                    self.selection = to..to;
+                    self.reversed = false;
+                }
+                Some(false)
+            }
+            "backspace" | "delete" => {
+                if self.marked.is_some() {
+                    return None;
+                }
+                let range = if !self.selection.is_empty() {
+                    self.selection.clone()
+                } else if key == "backspace" {
+                    let Some((start, _)) = self.text[..cursor].char_indices().next_back() else {
+                        return Some(false);
+                    };
+                    start..cursor
+                } else {
+                    let Some(ch) = self.text[cursor..].chars().next() else {
+                        return Some(false);
+                    };
+                    cursor..cursor + ch.len_utf8()
+                };
+                self.replace_bytes(range, "");
+                self.reversed = false;
+                Some(true)
+            }
+            _ => None,
+        }
+    }
+
     pub fn select_all(&mut self) {
         if self.disabled {
             return;
@@ -883,6 +934,15 @@ impl TextField {
             }
             ("left", false) => self.move_cursor_by_utf16(-1),
             ("right", false) => self.move_cursor_by_utf16(1),
+            (key, false) => match self.edit_key(key, event.keystroke.modifiers.shift) {
+                Some(changed) => {
+                    if changed {
+                        cx.emit(InputChanged(self.text.clone()));
+                    }
+                    cx.stop_propagation();
+                }
+                None => return,
+            },
             _ => return,
         }
         cx.notify();
@@ -892,6 +952,70 @@ impl TextField {
 
 pub fn new_field(cx: &mut Context<TextField>) -> TextField {
     TextField::new(cx)
+}
+
+#[cfg(test)]
+mod editing_key_tests {
+    use super::*;
+
+    fn field(text: &str, selection: Range<usize>) -> TextField {
+        let mut f = TextField::new_for_demo();
+        f.text = text.to_owned();
+        f.selection = selection;
+        f
+    }
+
+    #[test]
+    fn backspace_and_delete_remove_one_character_or_the_selection() {
+        let mut f = field("héllo", 3..3); // caret after "hé"
+        assert_eq!(f.edit_key("backspace", false), Some(true));
+        assert_eq!((f.text.as_str(), f.selection.clone()), ("hllo", 1..1));
+        assert_eq!(f.edit_key("delete", false), Some(true));
+        assert_eq!(f.text, "hlo");
+        let mut f = field("report.pdf", 0..6);
+        assert_eq!(f.edit_key("delete", false), Some(true));
+        assert_eq!((f.text.as_str(), f.selection.clone()), (".pdf", 0..0));
+        assert!(f.undo(), "deletions are undoable");
+        assert_eq!(f.text, "report.pdf");
+        // Boundaries change nothing.
+        let mut f = field("ab", 0..0);
+        assert_eq!(f.edit_key("backspace", false), Some(false));
+        let mut f = field("ab", 2..2);
+        assert_eq!(f.edit_key("delete", false), Some(false));
+        assert_eq!(f.text, "ab");
+    }
+
+    #[test]
+    fn home_and_end_move_or_extend_from_the_anchor() {
+        let mut f = field("hello", 2..2);
+        f.edit_key("end", true);
+        assert_eq!((f.selection.clone(), f.reversed), (2..5, false));
+        f.edit_key("home", true);
+        assert_eq!((f.selection.clone(), f.reversed), (0..2, true));
+        f.edit_key("end", false);
+        assert_eq!(f.selection, 5..5);
+        assert_eq!(f.edit_key("tab", false), None);
+    }
+
+    #[test]
+    fn marked_text_leaves_deletion_to_the_input_method() {
+        let mut f = field("かな", 3..3);
+        f.marked = Some(0..6);
+        assert_eq!(f.edit_key("backspace", false), None);
+        assert_eq!(f.text, "かな");
+    }
+
+    #[test]
+    fn select_utf16_clamps_and_respects_character_boundaries() {
+        let mut f = field("café.txt", 0..0);
+        f.select_utf16(0..4);
+        assert_eq!(&f.text[f.selection.clone()], "café");
+        f.select_utf16(5..99);
+        assert_eq!(&f.text[f.selection.clone()], "txt");
+        #[allow(clippy::reversed_empty_ranges)] // a backwards range is normalised
+        f.select_utf16(3..1);
+        assert_eq!(&f.text[f.selection.clone()], "af");
+    }
 }
 
 #[cfg(test)]

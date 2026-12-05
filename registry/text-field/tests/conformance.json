@@ -116,6 +116,102 @@
         "event": "input",
         "focus_target": "input"
       }
+    },
+    {
+      "id": "keyboard-07",
+      "dispatch": {
+        "key": "Backspace",
+        "modifiers": []
+      },
+      "precondition": "focused and enabled, not composing, and the caret follows a character",
+      "expected_behavior": "Delete the character before the caret as one undoable edit.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "event": "input",
+        "focus_target": "input"
+      }
+    },
+    {
+      "id": "keyboard-08",
+      "dispatch": {
+        "key": "Delete",
+        "modifiers": []
+      },
+      "precondition": "focused and enabled, not composing, and the caret precedes a character",
+      "expected_behavior": "Delete the character after the caret as one undoable edit.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "event": "input",
+        "focus_target": "input"
+      }
+    },
+    {
+      "id": "keyboard-09",
+      "dispatch": {
+        "key": "Home",
+        "modifiers": []
+      },
+      "precondition": "focused and enabled and not composing",
+      "expected_behavior": "Move the caret to the start of the value and collapse the selection.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "focus_target": "input"
+      }
+    },
+    {
+      "id": "keyboard-10",
+      "dispatch": {
+        "key": "End",
+        "modifiers": []
+      },
+      "precondition": "focused and enabled and not composing",
+      "expected_behavior": "Move the caret to the end of the value and collapse the selection.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "focus_target": "input"
+      }
+    },
+    {
+      "id": "keyboard-11",
+      "dispatch": {
+        "key": "Shift+Home",
+        "modifiers": [
+          "Shift"
+        ]
+      },
+      "precondition": "focused and enabled and not composing",
+      "expected_behavior": "Extend the selection from its anchor to the start of the value.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "focus_target": "input"
+      }
+    },
+    {
+      "id": "keyboard-12",
+      "dispatch": {
+        "key": "Shift+End",
+        "modifiers": [
+          "Shift"
+        ]
+      },
+      "precondition": "focused and enabled and not composing",
+      "expected_behavior": "Extend the selection from its anchor to the end of the value.",
+      "initial_state": "focused",
+      "load_fixture": "focused_fixture",
+      "assert": {
+        "state": "focused",
+        "focus_target": "input"
+      }
     }
   ],
   "accessibility_cases": [

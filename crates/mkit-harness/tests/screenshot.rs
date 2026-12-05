@@ -2,6 +2,7 @@ use gpui_pre::{Context, IntoElement, ParentElement, Render, Styled, Window, div,
 #[cfg(not(target_os = "macos"))]
 use mkit_harness::ScreenshotError;
 use mkit_harness::{PixelTolerance, screenshot};
+#[cfg(target_os = "macos")]
 use std::{fs, path::PathBuf};
 
 struct Sample;
@@ -64,6 +65,7 @@ fn committed_baseline_matches_headless_capture() {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn assert_visible_pixels(image: &image::RgbaImage) {
     assert!(
         image.pixels().filter(|pixel| *pixel == &image::Rgba([0x66, 0xcc, 0xaa, 0xff])).count() > 8,
@@ -109,6 +111,7 @@ fn main() {
     screenshots_report_unsupported_platform();
 }
 
+#[cfg(target_os = "macos")]
 fn write_diff(expected: &image::RgbaImage, actual: &image::RgbaImage, path: &std::path::Path) {
     let (width, height) = actual.dimensions();
     let mut diff = image::RgbaImage::new(width, height);

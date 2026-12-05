@@ -1,7 +1,11 @@
+#[cfg(target_os = "macos")]
 use base64::Engine as _;
+#[cfg(target_os = "macos")]
 use image::GenericImageView;
 use mkit_inspector::{GpuiInspector, InspectorServer};
-use serde_json::{Value, json};
+#[cfg(target_os = "macos")]
+use serde_json::Value;
+use serde_json::json;
 
 #[cfg(target_os = "macos")]
 fn exercise_fixture_on_main_thread() {
