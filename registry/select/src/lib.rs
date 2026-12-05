@@ -293,6 +293,11 @@ impl Select {
         }
     }
     fn close(&mut self, _: &Close, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.open {
+            // Nothing to close: let Escape reach the dialog or popover around the select.
+            cx.propagate();
+            return;
+        }
         self.visibility(false, cx)
     }
     fn traverse(&mut self, _: &Traverse, window: &mut Window, cx: &mut Context<Self>) {
@@ -416,6 +421,8 @@ impl Render for Select {
                 .bg(look.popup_bg)
                 .when(!look.high_contrast, |e| e.shadow(vec![box_shadow(t.shadows.medium, 1.0)]))
                 .text_size(px(t.typography.body))
+                // The list floats over other controls: a click on an option must not reach them.
+                .occlude()
                 .on_mouse_down_out(cx.listener(|s, _, _, cx| s.visibility(false, cx)));
             let n = self.options.len();
             let options = self.options.clone();
@@ -552,7 +559,10 @@ impl Render for Select {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_pre::{AppContext, Entity, ParentElement, TestAppContext, div};
+    use gpui_pre::{
+        AppContext, Entity, InteractiveElement, KeyBinding, MouseButton, ParentElement,
+        TestAppContext, div,
+    };
     actions!(select_test, [FocusNext]);
 
     #[test]
@@ -627,6 +637,93 @@ mod tests {
             }
             div().pt(px(900.)).child(self.select.as_ref().unwrap().clone())
         }
+    }
+
+    gpui_pre::actions!(select_test, [CloseHost]);
+
+    struct EscapeHost {
+        select: Option<Entity<Select>>,
+        closed: bool,
+    }
+
+    impl Render for EscapeHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            if self.select.is_none() {
+                let options = vec![OptionItem::new("a", "A")];
+                self.select = Some(cx.new(move |_| Select::new("Options", options, None)));
+            }
+            div()
+                .key_context("EscapeHost")
+                .on_action(cx.listener(|host, _: &CloseHost, _, _| host.closed = true))
+                .child(self.select.as_ref().unwrap().clone())
+        }
+    }
+
+    #[gpui_pre::test]
+    fn escape_closes_the_list_first_then_reaches_the_surrounding_dialog(cx: &mut TestAppContext) {
+        cx.update(mkit_core::theme::set_light_theme);
+        cx.update(|app| {
+            app.bind_keys(default_key_bindings());
+            app.bind_keys([KeyBinding::new("escape", CloseHost, Some("EscapeHost"))]);
+        });
+        let (host, visual) = cx.add_window_view(|_, _| EscapeHost { select: None, closed: false });
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        let select = host.read_with(visual, |host, _| host.select.as_ref().unwrap().clone());
+        visual.update(|window, cx| {
+            let focus = select.read(cx).focus_handle(cx);
+            window.focus(&focus, cx);
+        });
+        select.update(visual, |select, cx| select.visibility(true, cx));
+        visual.simulate_keystrokes("escape");
+        assert!(!select.read_with(visual, |select, _| select.is_open()));
+        assert!(!host.read_with(visual, |host, _| host.closed), "the first Escape closes the list");
+        visual.simulate_keystrokes("escape");
+        assert!(host.read_with(visual, |host, _| host.closed), "the next one reaches the dialog");
+    }
+
+    struct OverlapHost {
+        select: Option<Entity<Select>>,
+        pressed: std::rc::Rc<std::cell::Cell<usize>>,
+    }
+
+    impl Render for OverlapHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            if self.select.is_none() {
+                let options = vec![OptionItem::new("a", "A"), OptionItem::new("b", "B")];
+                self.select = Some(cx.new(move |_| Select::new("Options", options, None)));
+            }
+            let pressed = self.pressed.clone();
+            div().w(px(300.)).child(self.select.as_ref().unwrap().clone()).child(
+                div()
+                    .id("under")
+                    .debug_selector(|| "under".into())
+                    .h(px(200.))
+                    .on_mouse_down(MouseButton::Left, move |_, _, _| {
+                        pressed.set(pressed.get() + 1)
+                    }),
+            )
+        }
+    }
+
+    #[gpui_pre::test]
+    fn a_click_on_an_option_does_not_reach_the_control_beneath(cx: &mut TestAppContext) {
+        cx.update(mkit_core::theme::set_light_theme);
+        let pressed = std::rc::Rc::new(std::cell::Cell::new(0));
+        let (host, visual) =
+            cx.add_window_view(|_, _| OverlapHost { select: None, pressed: pressed.clone() });
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        let select = host.read_with(visual, |host, _| host.select.as_ref().unwrap().clone());
+        select.update(visual, |select, cx| select.visibility(true, cx));
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        let option = visual.debug_bounds("mkit-select-option-1").expect("option rendered");
+        let under = visual.debug_bounds("under").expect("control beneath rendered");
+        assert!(under.contains(&option.center()), "the list lies over the control");
+        visual.simulate_click(option.center(), Default::default());
+        assert_eq!(
+            select.read_with(visual, |select, _| select.value().map(str::to_owned)),
+            Some("b".into())
+        );
+        assert_eq!(pressed.get(), 0, "the control beneath saw no click");
     }
 
     fn options() -> Vec<OptionItem> {

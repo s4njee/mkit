@@ -73,7 +73,7 @@ Provide a persistent `label`, stable option IDs, labels, and optional disabled f
 
 ## Keyboard map
 
-Register the component key context so host applications can rebind actions. Arrow keys move among enabled options; Home/End go to boundaries; Enter/Space opens or commits (Space toggles membership for multi-select); Escape closes without a single-value change; Tab closes and traverses normally.
+Register the component key context so host applications can rebind actions. Arrow keys move among enabled options; Home/End go to boundaries; Enter/Space opens or commits (Space toggles membership for multi-select); Escape closes without a single-value change, and with the list already closed it propagates, so it still closes a surrounding dialog or popover; Tab closes and traverses normally.
 
 An enabled Select trigger participates in normal sequential Tab order. A disabled Select trigger is skipped by Tab traversal. Tab closes an open popup and advances to the next focus stop; Shift+Tab closes it and moves to the previous focus stop. Traversal preserves the committed value.
 
