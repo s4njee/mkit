@@ -544,13 +544,20 @@ impl Render for ContextMenu {
         if self.open {
             let look = look(&t);
             let icon_size = t.spacing.large;
-            root = root.flex().items_start().gap(px(t.spacing.xsmall));
+            // The menu's focus is here. Without a role this element is not in the accessibility
+            // tree, and GPUI drops the active row's `aria_active_descendant`.
+            root = root
+                .role(gpui_pre::accesskit::Role::Menu)
+                .flex()
+                .items_start()
+                .gap(px(t.spacing.xsmall));
             for depth in 0..=self.path.len() {
                 let items = self.pane(depth);
                 let active_index = self.active_index(depth);
                 let mut pane = div()
                     .id(("menu-pane", depth))
-                    .role(gpui_pre::accesskit::Role::Menu)
+                    // The first pane is the root's menu; child panes are menus inside it.
+                    .when(depth > 0, |pane| pane.role(gpui_pre::accesskit::Role::Menu))
                     .flex()
                     .flex_col()
                     .min_w(px(self.min_width.unwrap_or(0.0).max(t.spacing.xxlarge * 4.0)))
@@ -613,8 +620,14 @@ impl Render for ContextMenu {
                         .when(item.checked.is_some(), |row| {
                             row.aria_toggled(item.checked.unwrap_or(false).into())
                         })
-                        .aria_expanded(self.path.get(depth) == Some(&index))
-                        .when(active, |d| d.aria_active_descendant().bg(look.active_bg))
+                        .when(!item.children.is_empty(), |row| {
+                            row.aria_expanded(self.path.get(depth) == Some(&index))
+                        })
+                        // One row at most may claim this: with a child pane open, its own.
+                        .when(active && depth == self.path.len(), |row| {
+                            row.aria_active_descendant()
+                        })
+                        .when(active, |row| row.bg(look.active_bg))
                         .text_color(fg)
                         .flex()
                         .items_center()

@@ -218,3 +218,10 @@ name = "a11y_conformance"
 path = "tests/a11y_conformance.rs"
 harness = false
 required-features = ["button", "checkbox", "slider"]
+
+# What assistive technology is told while the keyboard moves through a menu.
+[[test]]
+name = "context_menu_accessibility"
+path = "tests/context_menu_accessibility.rs"
+harness = false
+required-features = ["context-menu"]

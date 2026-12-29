@@ -136,7 +136,9 @@ surface; nested overlay routing remains the host's responsibility.
 
 ## Accessibility role and properties
 
-menu; host trigger retains its role; separators use separator (AccessKit `Splitter`, its ARIA separator role); entries use menuitem/menuitemcheckbox, expose their label as the accessible name, and set the AccessKit disabled state on unavailable entries. Checkable entries expose their checked state.
+menu; host trigger retains its role; separators use separator (AccessKit `Splitter`, its ARIA separator role); entries use menuitem/menuitemcheckbox, expose their label as the accessible name, and set the AccessKit disabled state on unavailable entries. Checkable entries expose their checked state, and only entries with a child pane expose whether it is expanded.
+
+The element that takes focus is itself the root menu, so assistive technology follows the active entry: the active entry of the deepest open pane is the active descendant. Child panes are menus inside the root menu.
 
 ## WAI-ARIA pattern reference
 
