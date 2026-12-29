@@ -94,7 +94,7 @@ gpui_pre.workspace = true
 
 [dev-dependencies]
 gpui_pre = { workspace = true, features = ["test-support"] }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 mkit-registry-dropdown-menu = { path = "../../registry/dropdown-menu" }
 mkit-registry-context-menu = { path = "../../registry/context-menu" }
 mkit-harness = { path = "../mkit-harness" }
@@ -218,3 +218,10 @@ name = "a11y_conformance"
 path = "tests/a11y_conformance.rs"
 harness = false
 required-features = ["button", "checkbox", "slider"]
+
+# What assistive technology is told while the keyboard moves through a menu.
+[[test]]
+name = "context_menu_accessibility"
+path = "tests/context_menu_accessibility.rs"
+harness = false
+required-features = ["context-menu"]

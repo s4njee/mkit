@@ -39,23 +39,6 @@ pub fn shortcut_editor_host_bindings(bindings: &BTreeMap<String, String>) -> Vec
 }
 // ANCHOR_END: shortcut_editor_host_keymap
 
-#[cfg(test)]
-mod shortcut_editor_host_tests {
-    use super::shortcut_editor_host_bindings;
-    use std::collections::BTreeMap;
-
-    #[test]
-    fn host_adapter_installs_only_known_actions_present_in_loaded_keymap() {
-        let bindings = BTreeMap::from([
-            ("open".into(), "cmd-o".into()),
-            ("save".into(), "cmd-p".into()),
-            ("unknown".into(), "cmd-u".into()),
-        ]);
-        assert_eq!(shortcut_editor_host_bindings(&bindings).len(), 2);
-        assert!(shortcut_editor_host_bindings(&BTreeMap::new()).is_empty());
-    }
-}
-
 // ANCHOR: e8_preview
 #[derive(Default)]
 pub struct E8Preview {
@@ -1181,4 +1164,21 @@ fn paint_artwork(
         )
         .corner_radii(px(theme.radii.medium)),
     );
+}
+
+#[cfg(test)]
+mod shortcut_editor_host_tests {
+    use super::shortcut_editor_host_bindings;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn host_adapter_installs_only_known_actions_present_in_loaded_keymap() {
+        let bindings = BTreeMap::from([
+            ("open".into(), "cmd-o".into()),
+            ("save".into(), "cmd-p".into()),
+            ("unknown".into(), "cmd-u".into()),
+        ]);
+        assert_eq!(shortcut_editor_host_bindings(&bindings).len(), 2);
+        assert!(shortcut_editor_host_bindings(&BTreeMap::new()).is_empty());
+    }
 }
